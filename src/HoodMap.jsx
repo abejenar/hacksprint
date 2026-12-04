@@ -60,29 +60,137 @@ function formatField(key, value) {
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 const FILTERS = [
-  { id: "match", label: "match" },
-  { id: "income_eur" },
-  { id: "rent_eur_month" },
-  { id: "no2_ugm3" },
-  { id: "noise_db" },
-  { id: "incidents_total" },
-  { id: "transit_stations" },
-  { id: "park_trees_count" },
-  { id: "cultural_events" },
-  { id: "venues_active" },
-  { id: "venues_nightlife" },
-  { id: "parks_count" },
-  { id: "population" },
-  { id: "avg_age" },
-  { id: "huts_count" },
+  {
+    id: "match",
+    label: "Match",
+    icon: "✨",
+    desc: "Personalidad dominante de cada barrio",
+  },
+  {
+    id: "rent_eur_month",
+    label: "Rent",
+    icon: "💶",
+    desc: "Alquiler mensual estimado (€/mes)",
+    hint: "Verde = más asequible",
+    stops: ["#22c55e", "#eab308", "#f97316", "#e85d4c"],
+  },
+  {
+    id: "no2_ugm3",
+    label: "Air NO₂",
+    icon: "💨",
+    desc: "Contaminación media NO₂ (µg/m³)",
+    hint: "Azul/Verde = aire más limpio",
+    stops: ["#06b6d4", "#22c55e", "#f59e0b", "#dc2626"],
+  },
+  {
+    id: "noise_db",
+    label: "Noise",
+    icon: "🔊",
+    desc: "Ruido ambiental ponderado (dB)",
+    hint: "Azul = más silencioso",
+    stops: ["#38bdf8", "#a855f7", "#ec4899", "#ef4444"],
+  },
+  {
+    id: "incidents_total",
+    label: "Incidents",
+    icon: "🛡️",
+    desc: "Incidentes anuales Guàrdia Urbana",
+    hint: "Verde = menos incidentes",
+    p95: true,
+    stops: ["#10b981", "#eab308", "#f97316", "#b91c1c"],
+  },
+  {
+    id: "transit_stations",
+    label: "Transit",
+    icon: "🚇",
+    desc: "Accesos Metro, FGC, Tram y Renfe",
+    hint: "Azul intenso = mejor conectado",
+    p95: true,
+    stops: ["#e2e8f0", "#7dd3fc", "#0284c7", "#0369a1"],
+  },
+  {
+    id: "park_trees_count",
+    label: "Green",
+    icon: "🌿",
+    desc: "Árboles en parques y jardines",
+    hint: "Verde intenso = más zonas verdes",
+    p95: true,
+    stops: ["#e5e7eb", "#86efac", "#22c55e", "#15803d"],
+  },
+  {
+    id: "cultural_events",
+    label: "Culture",
+    icon: "🎭",
+    desc: "Eventos culturales registrados",
+    hint: "Morado intenso = más actividad",
+    p95: true,
+    stops: ["#ede9fe", "#c084fc", "#9333ea", "#6d28d9"],
+  },
+  {
+    id: "venues_active",
+    label: "Venues",
+    icon: "🍽️",
+    desc: "Locales activos en planta baja",
+    hint: "Ámbar intenso = más vida comercial",
+    p95: true,
+    stops: ["#fef3c7", "#fbbf24", "#d97706", "#b45309"],
+  },
+  {
+    id: "avg_age",
+    label: "Avg Age",
+    icon: "👥",
+    desc: "Edad media de residentes (2026)",
+    hint: "Cian = más joven · Morado = mayor",
+    stops: ["#06b6d4", "#22c55e", "#eab308", "#a855f7"],
+  },
+  {
+    id: "huts_count",
+    label: "Tourist",
+    icon: "🧳",
+    desc: "Pisos turísticos con licencia (HUTs)",
+    hint: "Rosa intenso = más presión turística",
+    p95: true,
+    stops: ["#f3e8ff", "#c084fc", "#ec4899", "#e11d48"],
+  },
+  {
+    id: "income_eur",
+    label: "Income",
+    icon: "💰",
+    desc: "Renta disponible por persona (€/año)",
+    hint: "Verde intenso = renta más alta",
+    stops: ["#e2e8f0", "#86efac", "#16a34a", "#14532d"],
+  },
 ];
 
-function tint(t) {
+const MATCH_LEGEND = [
+  { id: "rich", label: "Rich", color: "#21b56a" },
+  { id: "fun", label: "Fun", color: "#ff4fa3" },
+  { id: "tourist", label: "Tourist", color: "#ff4b3e" },
+  { id: "quiet", label: "Quiet", color: "#b6f25c" },
+  { id: "local", label: "Local", color: "#2f80ed" },
+  { id: "poor", label: "Budget", color: "#d9d3c7" },
+];
+
+const FILTER_MAP = Object.fromEntries(FILTERS.map((f) => [f.id, f]));
+
+function hexToRgb(hex) {
+  const clean = hex.replace("#", "");
+  const num = parseInt(clean, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function interpolateStops(t, stops) {
+  const list = stops && stops.length >= 2 ? stops : ["#f4efe6", "#e85d4c"];
   const clamped = Math.max(0, Math.min(1, t));
-  const light = [244, 239, 230];
-  const deep = [232, 93, 76];
-  const mixed = light.map((channel, index) => Math.round(channel + (deep[index] - channel) * clamped));
-  return `rgb(${mixed[0]}, ${mixed[1]}, ${mixed[2]})`;
+  const scaled = clamped * (list.length - 1);
+  const idx = Math.min(Math.floor(scaled), list.length - 2);
+  const frac = scaled - idx;
+  const [r1, g1, b1] = hexToRgb(list[idx]);
+  const [r2, g2, b2] = hexToRgb(list[idx + 1]);
+  const r = Math.round(r1 + (r2 - r1) * frac);
+  const g = Math.round(g1 + (g2 - g1) * frac);
+  const b = Math.round(b1 + (b2 - b1) * frac);
+  return `rgb(${r}, ${g}, ${b})`;
 }
 
 const FILL = {
@@ -105,13 +213,19 @@ function around(lat, lng, list) {
     .slice(0, 6);
 }
 
-function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent) {
+function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent, district) {
   const byId = new Map(ranked.map((barri) => [Number(barri.id), barri]));
   const values = ranked
     .map((barri) => Number(barri.db?.[layer]))
-    .filter((value) => Number.isFinite(value));
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 1;
+    .filter((value) => Number.isFinite(value))
+    .sort((a, b) => a - b);
+  const filterMeta = FILTER_MAP[layer] || {};
+  const min = values.length ? values[0] : 0;
+  const rawMax = values.length ? values[values.length - 1] : 1;
+  // Use 95th percentile cap on heavily skewed counts so all 73 barrios show rich color contrast
+  const p95Idx = Math.max(0, Math.floor((values.length - 1) * 0.94));
+  const scaleMax = filterMeta.p95 && values.length > 5 ? Math.max(min + 1, values[p95Idx]) : rawMax;
+  const stops = filterMeta.stops;
   const features = geojson.features.map((feat) => {
     const id = Number(feat.properties.codi_barri);
     const barri = byId.get(id);
@@ -119,12 +233,14 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent) {
     const selected = id === Number(winnerId);
     const raw = Number(barri?.db?.[layer]);
     const overRent = maxRent < 2000 && Number(barri?.db?.rent_eur_month) > maxRent;
-    const share = max === min || !Number.isFinite(raw) ? 0.5 : (raw - min) / (max - min);
-    const fillColor = overRent
+    const wrongDistrict = Boolean(district && feat.properties.nom_districte !== district);
+    const dimmed = overRent || wrongDistrict;
+    const share = scaleMax === min || !Number.isFinite(raw) ? 0.5 : (raw - min) / (scaleMax - min);
+    const fillColor = dimmed
       ? "#e4e0d8"
       : layer === "match"
         ? FILL[persona] || "#d9d3c7"
-        : tint(share);
+        : interpolateStops(share, stops);
     const vibeTag = layer === "match" ? persona : formatField(layer, raw) || persona;
     return {
       type: "Feature",
@@ -136,7 +252,7 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent) {
         centroid_lat: feat.properties.centroid_lat,
         centroid_lng: feat.properties.centroid_lng,
         fillColor,
-        fillOpacity: overRent ? 0.22 : selected ? 0.72 : 0.55,
+        fillOpacity: dimmed ? 0.2 : selected ? 0.72 : 0.56,
         borderColor: selected ? "#141414" : "#ffffff",
         borderWidth: selected ? 3.2 : 1.2,
         vibeTag,
@@ -148,12 +264,12 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent) {
   const labels = features.map((feature) => ({
     type: "Feature",
     id: feature.id,
-      properties: {
-        codi_barri: feature.id,
-        label: `${feature.properties.nom_barri}\n${feature.properties.vibeTag}`,
-        halo: feature.properties.fillColor,
-        rank: feature.properties.rank,
-      },
+    properties: {
+      codi_barri: feature.id,
+      label: `${feature.properties.nom_barri}\n${feature.properties.vibeTag}`,
+      halo: feature.properties.fillColor,
+      rank: feature.properties.rank,
+    },
     geometry: {
       type: "Point",
       coordinates: [feature.properties.centroid_lng, feature.properties.centroid_lat],
@@ -162,7 +278,29 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent) {
   return {
     polygons: { type: "FeatureCollection", features },
     labels: { type: "FeatureCollection", features: labels },
+    min,
+    max: scaleMax,
+    capped: filterMeta.p95 && rawMax > scaleMax,
   };
+}
+
+const SHORT_MONTHS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+
+function formatDateChip(isoDate) {
+  if (!isoDate || isoDate.length < 10) return { day: "•", month: "BCN" };
+  const [, m, d] = isoDate.split("-");
+  const monthIdx = Number(m) - 1;
+  return {
+    day: d,
+    month: SHORT_MONTHS[monthIdx] || m,
+  };
+}
+
+function formatLongDate(isoDate) {
+  if (!isoDate || isoDate.length < 10) return "";
+  const [y, m, d] = isoDate.split("-");
+  const monthIdx = Number(m) - 1;
+  return `${Number(d)} ${SHORT_MONTHS[monthIdx]?.toLowerCase() || m} ${y}`;
 }
 
 export default function HoodScreen({
@@ -190,12 +328,28 @@ export default function HoodScreen({
   const [mapError, setMapError] = useState("");
   const [layer, setLayer] = useState("match");
   const [maxRent, setMaxRent] = useState(2000);
+  const [district, setDistrict] = useState("");
   const [near, setNear] = useState(() => around(winner.lat, winner.lng, ranked));
   const [plans, setPlans] = useState([]);
+  const [selectedEvent, setSelectedEvent] = useState(null);
+
+  useEffect(() => {
+    if (!selectedEvent) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setSelectedEvent(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedEvent]);
+
+  const districts = useMemo(() => {
+    if (!geojson) return [];
+    return Array.from(new Set(geojson.features.map((f) => f.properties.nom_districte))).sort();
+  }, [geojson]);
 
   const painted = useMemo(
-    () => (geojson ? paintNeighborhoods(geojson, ranked, winner.id, layer, maxRent) : null),
-    [geojson, ranked, winner.id, layer, maxRent]
+    () => (geojson ? paintNeighborhoods(geojson, ranked, winner.id, layer, maxRent, district) : null),
+    [geojson, ranked, winner.id, layer, maxRent, district]
   );
   const dataRef = useRef(painted);
   dataRef.current = painted;
@@ -439,10 +593,23 @@ export default function HoodScreen({
     };
   }, [shown.id]);
 
+  const activeFilter = FILTER_MAP[layer] || FILTERS[0];
+  const legendGradient = activeFilter.stops
+    ? `linear-gradient(90deg, ${activeFilter.stops.join(", ")})`
+    : "linear-gradient(90deg, #f4efe6, #e85d4c)";
+
   return (
     <section className="hood">
-      <div className="hood-map">
-        <div className="hood-filters">
+      <header className="hood-topbar">
+        <div className="hood-brand">
+          <img src="/logo-idealisto.svg" alt="OnViuries" className="hood-logo" />
+          <div>
+            <strong>OnViuries</strong>
+            <span>Barcelona</span>
+          </div>
+        </div>
+
+        <nav className="hood-filter-pills" aria-label="Map layers">
           {FILTERS.map((filter) => (
             <button
               key={filter.id}
@@ -450,11 +617,17 @@ export default function HoodScreen({
               className={layer === filter.id ? "on" : ""}
               onClick={() => setLayer(filter.id)}
             >
-              {filter.label || filter.id}
+              <span className="hood-pill-icon" aria-hidden="true">
+                {filter.icon}
+              </span>
+              {filter.label}
             </button>
           ))}
+        </nav>
+
+        <div className="hood-topbar-controls">
           <label className="hood-rent">
-            <span>{maxRent >= 2000 ? "rent any" : `rent ≤ €${maxRent.toLocaleString("es-ES")}`}</span>
+            <span>{maxRent >= 2000 ? "Rent: any" : `≤ €${maxRent.toLocaleString("es-ES")}`}</span>
             <input
               type="range"
               min="750"
@@ -464,21 +637,71 @@ export default function HoodScreen({
               onChange={(event) => setMaxRent(Number(event.target.value))}
             />
           </label>
-          {layer !== "match" && (
-            <p className="hood-legend">
-              <span>low</span>
-              <i />
-              <span>high</span>
-            </p>
-          )}
+          <select
+            className="hood-district"
+            value={district}
+            onChange={(event) => setDistrict(event.target.value)}
+            aria-label="Filter by district"
+          >
+            <option value="">All districts</option>
+            {districts.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
+      </header>
+
+      <div className="hood-map">
         <div ref={host} className="hood-canvas" />
+        {painted && (
+          <div className="hood-legend">
+            <div className="hood-legend-title">
+              <span>{activeFilter.icon}</span>
+              <strong>{activeFilter.label}</strong>
+            </div>
+            {layer === "match" ? (
+              <div className="hood-match-legend">
+                {MATCH_LEGEND.map((item) => (
+                  <span key={item.id}>
+                    <b style={{ background: item.color }} />
+                    {item.label}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <>
+                <i style={{ background: legendGradient }} />
+                <div className="hood-legend-scale">
+                  <span>{formatField(layer, painted.min)}</span>
+                  <span>
+                    {formatField(layer, painted.max)}
+                    {painted.capped ? "+" : ""}
+                  </span>
+                </div>
+                {activeFilter.hint && <p className="hood-legend-hint">{activeFilter.hint}</p>}
+              </>
+            )}
+          </div>
+        )}
         {mapError && <p className="hood-map-error">{mapError}</p>}
         {hover && (
           <div className="hood-hover-card" style={{ left: hover.x + 14, top: Math.max(12, hover.y - 12) }}>
             <strong>{hover.name}</strong>
             {hover.tag && <span className={`hood-tag ${hover.tag}`}>{hover.tag}</span>}
             <em>{hover.district}</em>
+            {(() => {
+              const b = ranked.find((item) => item.name === hover.name);
+              if (!b?.db) return null;
+              const val = layer !== "match" ? formatField(layer, b.db[layer]) : `${figure(b.db.score, 1)}/100`;
+              return (
+                <div className="hood-hover-metric">
+                  <span>{activeFilter.label}</span>
+                  <strong>{val || "—"}</strong>
+                </div>
+              );
+            })()}
           </div>
         )}
         {line && away && <p className="hood-toast">{line}</p>}
@@ -567,20 +790,32 @@ export default function HoodScreen({
                 </div>
               )}
               {plans.length > 0 && (
-                <ul className="hood-plans">
-                  {plans.map((event) => (
-                    <li key={event.id}>
-                      <strong>{event.title}</strong>
-                      <span>
-                        {event.when}
-                        {event.end && event.end !== event.when ? ` → ${event.end}` : ""}
-                        {event.category ? ` · ${event.category}` : ""}
-                      </span>
-                      {event.place && <span>{event.place}</span>}
-                      {(event.price || event.free) && <span>{event.free ? "Free" : event.price}</span>}
-                    </li>
-                  ))}
-                </ul>
+                <div className="hood-event-list">
+                  {plans.map((event) => {
+                    const chip = formatDateChip(event.when);
+                    return (
+                      <button
+                        key={event.id}
+                        type="button"
+                        className="hood-event-card"
+                        onClick={() => setSelectedEvent(event)}
+                      >
+                        <div className={`hood-date-chip${event.free ? " free" : ""}`}>
+                          <strong>{chip.day}</strong>
+                          <span>{chip.month}</span>
+                        </div>
+                        <div className="hood-event-body">
+                          <strong className="hood-event-title">{event.title}</strong>
+                          <div className="hood-event-meta">
+                            {event.category && <span>{event.category}</span>}
+                            {event.free && <em className="hood-free-badge">Gratis</em>}
+                          </div>
+                        </div>
+                        <span className="hood-event-arrow" aria-hidden="true">›</span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </section>
 
@@ -610,6 +845,92 @@ export default function HoodScreen({
           Again
         </button>
       </aside>
+
+      {selectedEvent && (
+        <div
+          className="hood-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedEvent.title}
+          onClick={() => setSelectedEvent(null)}
+        >
+          <div className="hood-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="hood-modal-head">
+              <div className="hood-modal-badges">
+                {selectedEvent.category && (
+                  <span className="hood-modal-cat">{selectedEvent.category}</span>
+                )}
+                {selectedEvent.free && <span className="hood-free-badge">Gratis</span>}
+              </div>
+              <button
+                type="button"
+                className="hood-modal-close"
+                onClick={() => setSelectedEvent(null)}
+                aria-label="Cerrar detalles"
+              >
+                ✕
+              </button>
+            </div>
+
+            <h2 className="hood-modal-title">{selectedEvent.title}</h2>
+            <p className="hood-modal-barrio">
+              {shown.name} · {shown.district}
+            </p>
+
+            <dl className="hood-modal-details">
+              {selectedEvent.when && (
+                <div>
+                  <dt>📅 Fecha</dt>
+                  <dd>
+                    {formatLongDate(selectedEvent.when)}
+                    {selectedEvent.end && selectedEvent.end !== selectedEvent.when
+                      ? ` → ${formatLongDate(selectedEvent.end)}`
+                      : ""}
+                  </dd>
+                </div>
+              )}
+              {selectedEvent.venue && (
+                <div>
+                  <dt>📍 Espacio</dt>
+                  <dd>{selectedEvent.venue}</dd>
+                </div>
+              )}
+              {selectedEvent.address && (
+                <div>
+                  <dt>🗺️ Dirección</dt>
+                  <dd>{selectedEvent.address}</dd>
+                </div>
+              )}
+              {(selectedEvent.price || selectedEvent.free) && (
+                <div>
+                  <dt>🎟️ Entrada</dt>
+                  <dd>{selectedEvent.price || "Entrada gratuita"}</dd>
+                </div>
+              )}
+            </dl>
+
+            <div className="hood-modal-actions">
+              {selectedEvent.url && (
+                <a
+                  href={selectedEvent.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hood-modal-link"
+                >
+                  Ver ficha oficial ↗
+                </a>
+              )}
+              <button
+                type="button"
+                className="hood-modal-btn"
+                onClick={() => setSelectedEvent(null)}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

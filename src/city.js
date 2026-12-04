@@ -95,13 +95,15 @@ export async function loadCity(profile) {
 }
 
 export async function loadBarrioEvents(codi) {
-  const response = await fetch(`/api/barrios/${codi}/events?limit=8`);
+  const response = await fetch(`/api/barrios/${codi}/events?limit=10`);
   if (!response.ok) return [];
   const data = await response.json();
   return (data.events || []).map((event) => ({
     id: event.id,
     title: event.title,
     place: event.venue || event.address || "",
+    venue: event.venue || "",
+    address: event.address || "",
     when: event.start_date || "",
     end: event.end_date || "",
     category: event.category || "",

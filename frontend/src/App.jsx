@@ -150,12 +150,14 @@ export default function App() {
   if (!meta || !geojson || !metricsByYear) {
     return (
       <div className="loading-screen">
-        <div className="brand-icon" style={{ width: 48, height: 48, fontSize: 22 }}>
-          P
-        </div>
-        <div style={{ fontWeight: 700 }}>Cargando los 73 barrios de Barcelona...</div>
+        <img
+          src="/logo-idealisto.svg"
+          alt="idealisto"
+          style={{ width: 56, height: 56, borderRadius: 12 }}
+        />
+        <div style={{ fontWeight: 800, fontSize: 18 }}>idealisto</div>
         <div style={{ fontSize: 12, color: '#94a3b8' }}>
-          Leyendo datos desde SQLite local
+          Busca tu idea y listo · Cargando los 73 barrios de Barcelona...
         </div>
       </div>
     )
@@ -168,12 +170,22 @@ export default function App() {
       {/* Top Navigation & Layer Switcher */}
       <header className="topbar">
         <div className="brand">
-          <div className="brand-icon">P</div>
+          <img
+            src="/logo-idealisto.svg"
+            alt="idealisto logo"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 9,
+              boxShadow: '0 4px 14px rgba(222, 242, 98, 0.28)',
+              flexShrink: 0,
+            }}
+          />
           <div>
-            <div className="brand-title">Pamtomaca BCN</div>
-            <div className="brand-sub">
-              {ENABLE_HISTORY ? 'Recomendador de barrios · 2018–2024' : 'Recomendador de barrios · Barcelona'}
+            <div className="brand-title" style={{ color: '#DEF262', fontSize: 16 }}>
+              idealisto
             </div>
+            <div className="brand-sub">Busca tu idea y listo</div>
           </div>
         </div>
 

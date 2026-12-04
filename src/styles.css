@@ -264,9 +264,126 @@ h2 {
   position: fixed;
   inset: 0;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) 400px;
   background: #f6f4ef;
   animation: hood-land 0.78s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hood-topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid #efeae2;
+  z-index: 10;
+  min-width: 0;
+}
+
+.hood-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.hood-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: block;
+}
+
+.hood-brand strong {
+  display: block;
+  font-family: Outfit, sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: #141414;
+}
+
+.hood-brand span {
+  display: block;
+  font-size: 0.7rem;
+  color: #8a8178;
+}
+
+.hood-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.hood-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.hood-filter-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #e6e1d8;
+  background: #fff;
+  color: #1b140f;
+  font-family: Outfit, sans-serif;
+  font-weight: 500;
+  font-size: 0.78rem;
+  border-radius: 12px;
+  padding: 6px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.hood-filter-pills button:hover {
+  background: #1b140f;
+  border-color: #1b140f;
+  color: #fff;
+}
+
+.hood-filter-pills button.on {
+  background: #1b140f;
+  border-color: #1b140f;
+  color: #fff;
+}
+
+.hood-pill-icon {
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.hood-topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hood-district {
+  border: 1px solid #e6e1d8;
+  background: #fff;
+  color: #1b140f;
+  font-family: Outfit, sans-serif;
+  font-weight: 500;
+  font-size: 0.76rem;
+  border-radius: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.hood-district:hover {
+  border-color: #1b140f;
 }
 
 @keyframes hood-land {
@@ -330,32 +447,113 @@ h2 {
   align-items: center;
   gap: 8px;
   background: #fff;
-  border-radius: 999px;
-  padding: 4px 10px;
-  box-shadow: 0 4px 14px rgba(20, 20, 20, 0.08);
-  font-size: 0.75rem;
-  color: #141414;
+  border: 1px solid #e6e1d8;
+  border-radius: 12px;
+  padding: 5px 10px;
+  font-family: Outfit, sans-serif;
+  font-weight: 500;
+  font-size: 0.76rem;
+  color: #1b140f;
+  white-space: nowrap;
 }
 
-.hood-rent input { width: 110px; }
+.hood-rent input {
+  width: 96px;
+  accent-color: #1b140f;
+  cursor: pointer;
+}
 
 .hood-legend {
+  position: absolute;
+  z-index: 4;
+  top: 14px;
+  right: 14px;
+  min-width: 175px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid #efeae2;
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(20, 20, 20, 0.1);
+  color: #141414;
+  font-family: Outfit, sans-serif;
+}
+
+.hood-legend-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0;
-  background: #fff;
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 0.72rem;
-  color: #6d655c;
+  gap: 5px;
+  font-size: 0.78rem;
+  margin-bottom: 6px;
+}
+
+.hood-legend-title strong {
+  font-weight: 600;
 }
 
 .hood-legend i {
-  width: 72px;
+  display: block;
+  width: 100%;
   height: 8px;
   border-radius: 99px;
-  background: linear-gradient(90deg, #f4efe6, #e85d4c);
+  margin-bottom: 5px;
+}
+
+.hood-legend-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #6d655c;
+  font-variant-numeric: tabular-nums;
+}
+
+.hood-legend-hint {
+  margin: 5px 0 0;
+  font-size: 0.68rem;
+  color: #8a8178;
+  line-height: 1.25;
+}
+
+.hood-match-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 10px;
+  font-size: 0.72rem;
+  color: #3c342e;
+}
+
+.hood-match-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hood-match-legend b {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.hood-hover-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px solid #efeae2;
+  font-size: 0.76rem;
+}
+
+.hood-hover-metric span {
+  color: #8a8178;
+}
+
+.hood-hover-metric strong {
+  font-size: 0.82rem;
+  color: #141414;
 }
 
 .hood-map .maplibregl-map {
@@ -601,6 +799,269 @@ h2 {
   margin-top: 10px;
 }
 
+.hood-event-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.hood-event-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #e6e1d8;
+  border-radius: 12px;
+  padding: 8px 10px 8px 8px;
+  cursor: pointer;
+  font-family: Outfit, sans-serif;
+  color: #1b140f;
+  transition: border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.hood-event-card:hover {
+  border-color: #1b140f;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(27, 20, 15, 0.08);
+}
+
+.hood-date-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  border-radius: 9px;
+  background: #f6f4ef;
+  color: #1b140f;
+  line-height: 1;
+}
+
+.hood-date-chip.free {
+  background: #def262;
+}
+
+.hood-date-chip strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.hood-date-chip span {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #6d655c;
+  margin-top: 2px;
+}
+
+.hood-date-chip.free span {
+  color: #1b140f;
+}
+
+.hood-event-body {
+  min-width: 0;
+}
+
+.hood-event-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #1b140f;
+}
+
+.hood-event-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: #8a8178;
+}
+
+.hood-free-badge {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #def262;
+  color: #1b140f;
+}
+
+.hood-event-arrow {
+  font-size: 1.1rem;
+  color: #8a8178;
+  text-align: right;
+  line-height: 1;
+}
+
+.hood-event-card:hover .hood-event-arrow {
+  color: #1b140f;
+}
+
+/* Event Detail Popup Modal */
+.hood-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(20, 16, 12, 0.45);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fade-in 0.16s ease;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.hood-modal {
+  width: min(460px, 100%);
+  background: #fff;
+  border: 1px solid #e6e1d8;
+  border-radius: 20px;
+  padding: 20px 22px 18px;
+  color: #1b140f;
+  box-shadow: 0 24px 60px rgba(20, 16, 12, 0.24);
+  animation: rise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hood-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.hood-modal-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hood-modal-cat {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f6f4ef;
+  border: 1px solid #e6e1d8;
+  color: #3c342e;
+}
+
+.hood-modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid #e6e1d8;
+  background: #fff;
+  color: #1b140f;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+}
+
+.hood-modal-close:hover {
+  background: #1b140f;
+  border-color: #1b140f;
+  color: #fff;
+}
+
+.hood-modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  color: #1b140f;
+}
+
+.hood-modal-barrio {
+  margin: 4px 0 14px;
+  font-size: 0.82rem;
+  color: #8a8178;
+}
+
+.hood-modal-details {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  background: #f6f4ef;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.hood-modal-details > div {
+  display: grid;
+  gap: 2px;
+}
+
+.hood-modal-details dt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8a8178;
+}
+
+.hood-modal-details dd {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: #1b140f;
+}
+
+.hood-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.hood-modal-link {
+  text-decoration: none;
+  background: #1b140f;
+  color: #fff;
+  border: 1px solid #1b140f;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.hood-modal-link:hover {
+  opacity: 0.9;
+}
+
+.hood-modal-btn {
+  background: #fff;
+  color: #1b140f;
+  border: 1px solid #e6e1d8;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hood-modal-btn:hover {
+  border-color: #1b140f;
+}
+
 .hood-scores {
   list-style: none;
   margin: 0;
@@ -820,7 +1281,13 @@ h2 {
 @media (max-width: 800px) {
   .hood {
     grid-template-columns: 1fr;
-    grid-template-rows: 48vh minmax(0, 1fr);
+    grid-template-rows: auto 46vh minmax(0, 1fr);
+  }
+
+  .hood-topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
   }
 
   .hood-side {

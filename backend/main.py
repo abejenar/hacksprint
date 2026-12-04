@@ -489,6 +489,14 @@ if (FRONTEND_DIST / "assets").exists():
     app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
 
 
+@app.get("/logo-idealisto.svg")
+def serve_logo():
+    logo_file = FRONTEND_DIST / "logo-idealisto.svg"
+    if logo_file.exists():
+        return FileResponse(logo_file, media_type="image/svg+xml")
+    raise HTTPException(status_code=404, detail="Logo not found")
+
+
 @app.get("/")
 def serve_index():
     index_file = FRONTEND_DIST / "index.html"
