@@ -98,17 +98,33 @@ export async function loadBarrioEvents(codi) {
   const response = await fetch(`/api/barrios/${codi}/events?limit=10`);
   if (!response.ok) return [];
   const data = await response.json();
-  return (data.events || []).map((event) => ({
-    id: event.id,
-    title: event.title,
-    place: event.venue || event.address || "",
-    venue: event.venue || "",
-    address: event.address || "",
-    when: event.start_date || "",
-    end: event.end_date || "",
-    category: event.category || "",
-    price: event.price || "",
-    free: event.is_free === 1 || event.is_free === true,
-    url: event.url || "",
-  }));
+  const today = data.today || new Date().toISOString().slice(0, 10);
+  const mapped = (data.events || []).map((event) => {
+    const refDate = (event.end_date || event.start_date || "").trim();
+    const isUpcoming =
+      typeof event.is_upcoming === "boolean"
+        ? event.is_upcoming
+        : Boolean(refDate && refDate >= today);
+    return {
+      id: event.id,
+      title: event.title,
+      place: event.venue || event.address || "",
+      venue: event.venue || "",
+      address: event.address || "",
+      when: event.start_date || "",
+      end: event.end_date || "",
+      category: event.category || "",
+      price: event.price || "",
+      free: event.is_free === 1 || event.is_free === true,
+      url: event.url || "",
+      isUpcoming,
+    };
+  });
+  const upcoming = mapped
+    .filter((e) => e.isUpcoming)
+    .sort((a, b) => (a.when || "9999-99-99").localeCompare(b.when || "9999-99-99"));
+  const past = mapped
+    .filter((e) => !e.isUpcoming)
+    .sort((a, b) => (b.when || "").localeCompare(a.when || ""));
+  return [...upcoming, ...past];
 }

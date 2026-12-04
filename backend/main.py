@@ -7,6 +7,7 @@ and a weighted neighborhood recommendation engine.
 
 import json
 import sqlite3
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
@@ -466,19 +467,35 @@ def get_barrio_events(codi_barri: int, limit: int = Query(10, ge=1, le=30)):
     try:
         if not _has_events_table(conn):
             return {"codi_barri": codi_barri, "events": []}
+        today = date.today().isoformat()
         rows = conn.execute(
             """
             SELECT id, title, start_date, end_date, price, is_free, venue, address, category, url
             FROM barrio_events
             WHERE codi_barri = ?
-            ORDER BY id ASC
-            LIMIT ?
             """,
-            (codi_barri, limit),
+            (codi_barri,),
         ).fetchall()
+
+        upcoming = []
+        past = []
+        for r in rows:
+            ev = dict(r)
+            ref_date = (ev.get("end_date") or ev.get("start_date") or "").strip()
+            if ref_date and ref_date >= today:
+                ev["is_upcoming"] = True
+                upcoming.append(ev)
+            else:
+                ev["is_upcoming"] = False
+                past.append(ev)
+
+        upcoming.sort(key=lambda e: e.get("start_date") or "9999-99-99")
+        past.sort(key=lambda e: e.get("start_date") or "", reverse=True)
+        ordered = (upcoming + past)[:limit]
         return {
             "codi_barri": codi_barri,
-            "events": [dict(r) for r in rows],
+            "today": today,
+            "events": ordered,
         }
     finally:
         conn.close()

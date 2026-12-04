@@ -789,34 +789,60 @@ export default function HoodScreen({
                   ))}
                 </div>
               )}
-              {plans.length > 0 && (
-                <div className="hood-event-list">
-                  {plans.map((event) => {
-                    const chip = formatDateChip(event.when);
-                    return (
-                      <button
-                        key={event.id}
-                        type="button"
-                        className="hood-event-card"
-                        onClick={() => setSelectedEvent(event)}
+              {plans.length > 0 && (() => {
+                const upcomingPlans = plans.filter((e) => e.isUpcoming);
+                const pastPlans = plans.filter((e) => !e.isUpcoming);
+                const renderEventCard = (event) => {
+                  const chip = formatDateChip(event.when);
+                  return (
+                    <button
+                      key={event.id}
+                      type="button"
+                      className={`hood-event-card${event.isUpcoming ? "" : " past"}`}
+                      onClick={() => setSelectedEvent(event)}
+                    >
+                      <div
+                        className={`hood-date-chip${event.free && event.isUpcoming ? " free" : ""}${
+                          event.isUpcoming ? "" : " past"
+                        }`}
                       >
-                        <div className={`hood-date-chip${event.free ? " free" : ""}`}>
-                          <strong>{chip.day}</strong>
-                          <span>{chip.month}</span>
+                        <strong>{chip.day}</strong>
+                        <span>{chip.month}</span>
+                      </div>
+                      <div className="hood-event-body">
+                        <strong className="hood-event-title">{event.title}</strong>
+                        <div className="hood-event-meta">
+                          {event.category && <span>{event.category}</span>}
+                          {event.isUpcoming && event.free && <em className="hood-free-badge">Gratis</em>}
+                          {!event.isUpcoming && <em className="hood-past-badge">Pasado</em>}
                         </div>
-                        <div className="hood-event-body">
-                          <strong className="hood-event-title">{event.title}</strong>
-                          <div className="hood-event-meta">
-                            {event.category && <span>{event.category}</span>}
-                            {event.free && <em className="hood-free-badge">Gratis</em>}
-                          </div>
-                        </div>
-                        <span className="hood-event-arrow" aria-hidden="true">›</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                      </div>
+                      <span className="hood-event-arrow" aria-hidden="true">›</span>
+                    </button>
+                  );
+                };
+
+                return (
+                  <div className="hood-events-groups">
+                    {upcomingPlans.length > 0 && (
+                      <div>
+                        <p className="hood-events-subhead upcoming">
+                          Próximos ({upcomingPlans.length})
+                        </p>
+                        <div className="hood-event-list">{upcomingPlans.map(renderEventCard)}</div>
+                      </div>
+                    )}
+                    {pastPlans.length > 0 && (
+                      <div>
+                        <p className="hood-events-subhead past">
+                          Eventos pasados ({pastPlans.length})
+                        </p>
+                        <div className="hood-event-list">{pastPlans.map(renderEventCard)}</div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </section>
 
             <section>
@@ -857,6 +883,11 @@ export default function HoodScreen({
           <div className="hood-modal" onClick={(e) => e.stopPropagation()}>
             <div className="hood-modal-head">
               <div className="hood-modal-badges">
+                {selectedEvent.isUpcoming ? (
+                  <span className="hood-upcoming-badge">Próximo</span>
+                ) : (
+                  <span className="hood-past-badge">Evento pasado</span>
+                )}
                 {selectedEvent.category && (
                   <span className="hood-modal-cat">{selectedEvent.category}</span>
                 )}

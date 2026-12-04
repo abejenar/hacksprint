@@ -799,10 +799,70 @@ h2 {
   margin-top: 10px;
 }
 
+.hood-events-groups {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.hood-events-subhead {
+  margin: 0 0 6px;
+  font-family: Outfit, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6d655c;
+}
+
+.hood-events-subhead.upcoming {
+  color: #1f6f6a;
+}
+
+.hood-events-subhead.past {
+  color: #8a8178;
+}
+
 .hood-event-list {
   display: grid;
   gap: 7px;
-  margin-top: 10px;
+}
+
+.hood-event-card.past {
+  opacity: 0.68;
+  background: #faf8f4;
+  border-style: dashed;
+}
+
+.hood-event-card.past:hover {
+  opacity: 1;
+}
+
+.hood-date-chip.past {
+  background: #ece7de;
+  color: #6d655c;
+}
+
+.hood-past-badge {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ece7de;
+  color: #6d655c;
+}
+
+.hood-upcoming-badge {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #1f6f6a;
+  color: #fff;
 }
 
 .hood-event-card {
