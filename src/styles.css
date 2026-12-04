@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --ink: #1b140f;
   --paper: #f4efe6;
   --coral: #e85d4c;
@@ -40,25 +40,19 @@ button, h1, h2, .kicker { font-family: Outfit, sans-serif; font-weight: 500; }
 .app.is-quiz {
   place-items: center;
   padding: 28px 20px 56px;
-  background: #4c2bff;
-  color: #fff;
+  background: #f6f4ef;
+  color: #1b140f;
 }
 
-.app.is-quiz .kicker {
-  color: inherit;
-  opacity: 0.72;
+.app.is-quiz .kicker,
+.intro .kicker {
+  color: #6d655c;
 }
 
-.app.is-quiz h1 {
-  color: inherit;
-}
-
-.app.is-quiz .progress span {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.app.is-quiz .progress span.on {
-  background: currentColor;
+.intro h1,
+.quiz h1 {
+  color: #1b140f;
+  line-height: 1.08;
 }
 
 .panel {
@@ -127,22 +121,23 @@ h2 {
 
 .options button {
   text-align: left;
-  background: #2a1878;
-  color: #fff;
-  border: 0;
+  background: #fff;
+  color: #1b140f;
+  border: 1px solid #e6e1d8;
   border-radius: 16px;
   padding: 20px 18px;
   font-family: Outfit, sans-serif;
   font-weight: 500;
   font-size: 1.2rem;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
   animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .options button:hover {
-  transform: translateY(-3px);
-  filter: brightness(1.05);
+  background: #1b140f;
+  color: #fff;
+  border-color: #1b140f;
 }
 
 .progress {
