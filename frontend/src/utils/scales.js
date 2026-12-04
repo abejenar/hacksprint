@@ -255,3 +255,58 @@ export function scoreBadgeStyle(score) {
   if (score >= 48) return { background: 'rgba(234, 179, 8, 0.18)', color: '#facc15' }
   return { background: 'rgba(239, 68, 68, 0.18)', color: '#f87171' }
 }
+
+// 100% free MapLibre vector styles (no API key, no credit card)
+export const MAP_STYLES = {
+  hoodmaps: {
+    id: 'hoodmaps',
+    label: 'Claro (Hoodmaps)',
+    url: 'https://tiles.openfreemap.org/styles/positron',
+    isDark: false,
+  },
+  liberty: {
+    id: 'liberty',
+    label: 'Detallado 3D',
+    url: 'https://tiles.openfreemap.org/styles/liberty',
+    isDark: false,
+  },
+  dark: {
+    id: 'dark',
+    label: 'Oscuro',
+    url: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    isDark: true,
+  },
+}
+
+// Hoodmaps-style data-driven vibe tag for each barrio
+export function getBarrioVibe(rec) {
+  if (!rec) return { tag: '🏘️ Barrio', bg: '#334155', fg: '#f8fafc' }
+  if (rec.eligible && rec.rank <= 3) {
+    return { tag: `⭐ Top #${rec.rank}`, bg: '#f59e0b', fg: '#0f172a' }
+  }
+  if ((rec.huts_count || 0) >= 500) {
+    return { tag: '🧳 Turístico', bg: '#ec4899', fg: '#ffffff' }
+  }
+  if ((rec.cultural_events || 0) >= 350) {
+    return { tag: '🎭 Cultura', bg: '#8b5cf6', fg: '#ffffff' }
+  }
+  if ((rec.park_trees_count || 0) >= 1400 || (rec.parks_count || 0) >= 14) {
+    return { tag: '🌿 Muy verde', bg: '#16a34a', fg: '#ffffff' }
+  }
+  if ((rec.venues_active || 0) >= 1400) {
+    return { tag: '🍽️ Vida de calle', bg: '#d97706', fg: '#ffffff' }
+  }
+  if ((rec.transit_stations || 0) >= 14) {
+    return { tag: '🚇 Conectado', bg: '#0284c7', fg: '#ffffff' }
+  }
+  if ((rec.rent_eur_month || 1200) <= 920) {
+    return { tag: '💸 Asequible', bg: '#10b981', fg: '#052e16' }
+  }
+  if ((rec.rent_eur_month || 0) >= 1500) {
+    return { tag: '💎 Premium', bg: '#4f46e5', fg: '#ffffff' }
+  }
+  if ((rec.noise_db || 60) <= 53 && (rec.no2_ugm3 || 30) <= 24) {
+    return { tag: '🤫 Calma', bg: '#0d9488', fg: '#ffffff' }
+  }
+  return { tag: '🏘️ Residencial', bg: '#475569', fg: '#f8fafc' }
+}

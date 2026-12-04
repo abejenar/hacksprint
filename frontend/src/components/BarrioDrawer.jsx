@@ -9,6 +9,10 @@ import {
   Trees,
   Sparkles,
   Store,
+  Calendar,
+  MapPin,
+  Ticket,
+  ExternalLink,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -87,6 +91,31 @@ function MiniTrendChart({ title, subtitle, data, dataKey, cityKey, color, unit, 
 export default function BarrioDrawer({ barrioRec, year, onClose }) {
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
+  const [events, setEvents] = useState([])
+  const [loadingEvents, setLoadingEvents] = useState(false)
+
+  useEffect(() => {
+    if (!barrioRec) return
+    let cancelled = false
+    setLoadingEvents(true)
+    fetch(`/api/barrios/${barrioRec.codi_barri}/events?limit=10`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (!cancelled) {
+          setEvents(d.events || [])
+          setLoadingEvents(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEvents([])
+          setLoadingEvents(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [barrioRec?.codi_barri])
 
   useEffect(() => {
     if (!barrioRec || !ENABLE_HISTORY) return
@@ -203,7 +232,7 @@ export default function BarrioDrawer({ barrioRec, year, onClose }) {
           </div>
         </div>
 
-        {/* Cultural Agenda Breakdown */}
+        {/* Cultural Agenda Breakdown + Next 10 Events */}
         <div className="kpi-card" style={{ padding: '12px 14px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -237,6 +266,80 @@ export default function BarrioDrawer({ barrioRec, year, onClose }) {
               Sin eventos geolocalizados registrados en este barrio.
             </div>
           )}
+
+          {/* Upcoming / Recent Events List */}
+          {loadingEvents ? (
+            <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 10 }}>
+              Cargando próximos eventos...
+            </div>
+          ) : events.length > 0 ? (
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(148,163,184,0.14)' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Próximos / últimos {events.length} eventos
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 290, overflowY: 'auto', paddingRight: 4 }}>
+                {events.map((ev) => (
+                  <div
+                    key={ev.id}
+                    style={{
+                      background: 'rgba(15, 23, 42, 0.65)',
+                      border: '1px solid rgba(148, 163, 184, 0.14)',
+                      borderRadius: 9,
+                      padding: '8px 10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#f1f5f9', lineHeight: 1.3 }}>
+                        {ev.title}
+                      </div>
+                      {ev.url && (
+                        <a
+                          href={ev.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Abrir enlace del evento"
+                          style={{ color: '#38bdf8', flexShrink: 0, marginTop: 1 }}
+                        >
+                          <ExternalLink size={12} />
+                        </a>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 5, fontSize: 10.5, color: '#94a3b8' }}>
+                      {ev.start_date && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <Calendar size={11} color="#38bdf8" />
+                          {ev.start_date}
+                          {ev.end_date && ev.end_date !== ev.start_date ? ` → ${ev.end_date}` : ''}
+                        </span>
+                      )}
+                      {ev.category && (
+                        <span style={{ color: '#d8b4fe', fontWeight: 600 }}>{ev.category}</span>
+                      )}
+                    </div>
+
+                    {ev.venue && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10.5, color: '#cbd5e1' }}>
+                        <MapPin size={11} color="#94a3b8" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {ev.venue}
+                        </span>
+                      </div>
+                    )}
+
+                    {(ev.price || ev.is_free === 1) && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10.5 }}>
+                        <Ticket size={11} color={ev.is_free ? '#4ade80' : '#fbbf24'} style={{ flexShrink: 0 }} />
+                        <span style={{ color: ev.is_free ? '#4ade80' : '#fde68a' }}>
+                          {ev.price || 'Gratuït'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Subscore breakdown */}

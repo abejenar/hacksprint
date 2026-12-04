@@ -51,6 +51,13 @@ def _has_extras_table(conn: sqlite3.Connection) -> bool:
     return row is not None
 
 
+def _has_events_table(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='barrio_events'"
+    ).fetchone()
+    return row is not None
+
+
 def _norm_inverse(val: float, vmin: float, vmax: float) -> float:
     """Lower raw value = higher score (0..100)."""
     if vmax <= vmin:
@@ -435,6 +442,30 @@ def get_barrio_history(codi_barri: int):
             "barrio": dict(barrio),
             "extras": extras,
             "history": history,
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/barrios/{codi_barri}/events")
+def get_barrio_events(codi_barri: int, limit: int = Query(10, ge=1, le=30)):
+    conn = get_conn()
+    try:
+        if not _has_events_table(conn):
+            return {"codi_barri": codi_barri, "events": []}
+        rows = conn.execute(
+            """
+            SELECT id, title, start_date, end_date, price, is_free, venue, address, category, url
+            FROM barrio_events
+            WHERE codi_barri = ?
+            ORDER BY id ASC
+            LIMIT ?
+            """,
+            (codi_barri, limit),
+        ).fetchall()
+        return {
+            "codi_barri": codi_barri,
+            "events": [dict(r) for r in rows],
         }
     finally:
         conn.close()

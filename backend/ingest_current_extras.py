@@ -15,6 +15,7 @@ import io
 import json
 import sqlite3
 import ssl
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -166,13 +167,16 @@ def load_agenda_cultural(polys):
     where = urllib.parse.quote(
         "comarca_i_municipi='agenda:ubicacions/barcelona/barcelones/barcelona' AND data_inici >= '2024-01-01T00:00:00.000'"
     )
-    select = urllib.parse.quote("denominaci,latitud,longitud,tags_categor_es,tags_mbits,data_inici")
-    url = f"https://analisi.transparenciacatalunya.cat/resource/rhpv-yr4f.json?$select={select}&$where={where}&$limit=25000"
+    select = urllib.parse.quote(
+        "denominaci,latitud,longitud,tags_categor_es,data_inici,data_fi,entrades,gratuita,espai,adre_a,url,enlla_os,linkbotoentrades"
+    )
+    url = f"https://analisi.transparenciacatalunya.cat/resource/rhpv-yr4f.json?$select={select}&$where={where}&$order=data_inici%20DESC&$limit=25000"
     rows = fetch_json(url)
     print(f"      Fetched {len(rows)} Barcelona cultural events (2024+)")
 
     counts = defaultdict(int)
     cat_counters = defaultdict(Counter)
+    events_by_barri = defaultdict(list)
     coord_cache = {}
 
     for row in rows:
@@ -190,18 +194,52 @@ def load_agenda_cultural(polys):
             continue
         counts[cb] += 1
         raw_tags = row.get("tags_categor_es") or ""
+        first_cat = ""
         for tag in raw_tags.split(","):
             slug = tag.strip().split("/")[-1]
             if slug:
                 label = CATEGORY_LABELS.get(slug, slug.replace("-", " ").capitalize())
+                if not first_cat:
+                    first_cat = label
                 cat_counters[cb][label] += 1
+
+        title = (row.get("denominaci") or "").strip()
+        if title:
+            start_d = (row.get("data_inici") or "")[:10]
+            end_d = (row.get("data_fi") or "")[:10]
+            raw_price = (row.get("entrades") or "").strip()
+            grat = str(row.get("gratuita") or "").strip().lower()
+            is_free = 1 if (grat in ("1", "true", "si", "sí") or "gratu" in raw_price.lower()) else 0
+            price_short = raw_price[:90] + ("…" if len(raw_price) > 90 else "")
+            if not price_short and is_free:
+                price_short = "Gratuït"
+
+            raw_url = (row.get("linkbotoentrades") or row.get("url") or row.get("enlla_os") or "").strip()
+            event_url = raw_url.split(",")[0].strip() if raw_url else ""
+            if event_url and not event_url.startswith("http"):
+                event_url = ""
+
+            events_by_barri[cb].append(
+                {
+                    "codi_barri": cb,
+                    "title": title,
+                    "start_date": start_d,
+                    "end_date": end_d,
+                    "price": price_short,
+                    "is_free": is_free,
+                    "venue": (row.get("espai") or "").strip(),
+                    "address": (row.get("adre_a") or "").strip(),
+                    "category": first_cat or "Cultura",
+                    "url": event_url,
+                }
+            )
 
     top_types = {
         cb: [{"category": cat, "count": cnt} for cat, cnt in counter.most_common(4)]
         for cb, counter in cat_counters.items()
     }
     print(f"      Mapped {sum(counts.values())} events across {len(counts)} barrios.")
-    return counts, top_types
+    return counts, top_types, events_by_barri
 
 
 # ---------------------------------------------------------------------------
@@ -292,14 +330,96 @@ def load_censo_locales():
     return stats
 
 
+def save_barrio_events(conn: sqlite3.Connection, events_by_barri: dict):
+    conn.executescript(
+        """
+        DROP TABLE IF EXISTS barrio_events;
+        CREATE TABLE barrio_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            codi_barri INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            start_date TEXT,
+            end_date TEXT,
+            price TEXT,
+            is_free INTEGER NOT NULL DEFAULT 0,
+            venue TEXT,
+            address TEXT,
+            category TEXT,
+            url TEXT,
+            FOREIGN KEY (codi_barri) REFERENCES barrios(codi_barri)
+        );
+        CREATE INDEX idx_barrio_events_barri ON barrio_events(codi_barri, start_date);
+        """
+    )
+
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    to_insert = []
+    for cb, evs in events_by_barri.items():
+        # Deduplicate by (title, start_date)
+        seen = set()
+        unique_evs = []
+        for ev in evs:
+            k = (ev["title"], ev["start_date"])
+            if k not in seen:
+                seen.add(k)
+                unique_evs.append(ev)
+
+        upcoming = sorted(
+            [e for e in unique_evs if (e["end_date"] or e["start_date"]) >= today],
+            key=lambda e: e["start_date"] or "9999-99-99",
+        )
+        past = sorted(
+            [e for e in unique_evs if (e["end_date"] or e["start_date"]) < today],
+            key=lambda e: e["start_date"] or "",
+            reverse=True,
+        )
+        # Keep up to 20 upcoming + fallback recent so every barrio with events has rich items
+        selected = (upcoming + past)[:20]
+        for e in selected:
+            to_insert.append(
+                (
+                    e["codi_barri"],
+                    e["title"],
+                    e["start_date"],
+                    e["end_date"],
+                    e["price"],
+                    e["is_free"],
+                    e["venue"],
+                    e["address"],
+                    e["category"],
+                    e["url"],
+                )
+            )
+
+    conn.executemany(
+        """
+        INSERT INTO barrio_events (
+            codi_barri, title, start_date, end_date, price,
+            is_free, venue, address, category, url
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        to_insert,
+    )
+    print(f"      Saved {len(to_insert)} curated upcoming/recent events in barrio_events table.")
+
+
 def main():
     if not DB_PATH.exists():
         raise SystemExit(f"Database not found at {DB_PATH}. Run backend/ingest.py first.")
 
+    events_only = "--events-only" in sys.argv
     conn = sqlite3.connect(DB_PATH)
     polys = load_barrio_polygons_wgs84(conn)
 
-    cultural_counts, top_event_types = load_agenda_cultural(polys)
+    cultural_counts, top_event_types, events_by_barri = load_agenda_cultural(polys)
+    save_barrio_events(conn, events_by_barri)
+
+    if events_only:
+        conn.commit()
+        conn.close()
+        print(f"\nDONE! Updated barrio_events in {DB_PATH}.")
+        return
+
     transit_counts = load_transports()
     parks_count, trees_count = load_green_areas()
     venues_stats = load_censo_locales()
