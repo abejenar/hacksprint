@@ -193,6 +193,40 @@ function interpolateStops(t, stops) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+const TONES = ["yellow", "pink", "mint", "blue", "orange"];
+const TONE_COLOR = {
+  yellow: "#ffe14a",
+  pink: "#ff8fb8",
+  mint: "#b6f25c",
+  blue: "#8ecbff",
+  orange: "#ffb15a",
+};
+
+function toneOf(id) {
+  return TONES[Math.abs(Number(id)) % TONES.length];
+}
+
+function leanOf(id) {
+  return (Math.abs(Number(id)) * 17) % 9 - 4;
+}
+
+function stickerImage(color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 12;
+  canvas.height = 12;
+  const pen = canvas.getContext("2d");
+  pen.fillStyle = color;
+  pen.fillRect(0, 0, 12, 12);
+  return pen.getImageData(0, 0, 12, 12);
+}
+
+function ensureStickers(map) {
+  TONES.forEach((tone) => {
+    const id = `hl-${tone}`;
+    if (!map.hasImage(id)) map.addImage(id, stickerImage(TONE_COLOR[tone]), { pixelRatio: 2 });
+  });
+}
+
 const FILL = {
   rich: "#21b56a",
   poor: "#d9d3c7",
@@ -213,7 +247,7 @@ function around(lat, lng, list) {
     .slice(0, 6);
 }
 
-function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent, district) {
+function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent, district, focused) {
   const byId = new Map(ranked.map((barri) => [Number(barri.id), barri]));
   const values = ranked
     .map((barri) => Number(barri.db?.[layer]))
@@ -234,13 +268,16 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent, district)
     const raw = Number(barri?.db?.[layer]);
     const overRent = maxRent < 2000 && Number(barri?.db?.rent_eur_month) > maxRent;
     const wrongDistrict = Boolean(district && feat.properties.nom_districte !== district);
-    const dimmed = overRent || wrongDistrict;
+    const muted = focused && !selected;
+    const dimmed = !muted && (overRent || wrongDistrict);
     const share = scaleMax === min || !Number.isFinite(raw) ? 0.5 : (raw - min) / (scaleMax - min);
-    const fillColor = dimmed
-      ? "#e4e0d8"
-      : layer === "match"
-        ? FILL[persona] || "#d9d3c7"
-        : interpolateStops(share, stops);
+    const fillColor = muted
+      ? "#c8c2b8"
+      : dimmed
+        ? "#e4e0d8"
+        : layer === "match"
+          ? FILL[persona] || "#d9d3c7"
+          : interpolateStops(share, stops);
     const vibeTag = layer === "match" ? persona : formatField(layer, raw) || persona;
     return {
       type: "Feature",
@@ -252,7 +289,8 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent, district)
         centroid_lat: feat.properties.centroid_lat,
         centroid_lng: feat.properties.centroid_lng,
         fillColor,
-        fillOpacity: dimmed ? 0.2 : selected ? 0.72 : 0.56,
+        fillOpacity: muted ? 0.9 : dimmed ? 0.2 : selected ? 0.84 : 0.56,
+        showLabel: !muted,
         borderColor: selected ? "#141414" : "#ffffff",
         borderWidth: selected ? 3.2 : 1.2,
         vibeTag,
@@ -261,13 +299,14 @@ function paintNeighborhoods(geojson, ranked, winnerId, layer, maxRent, district)
       geometry: feat.geometry,
     };
   });
-  const labels = features.map((feature) => ({
+  const labels = features.filter((feature) => feature.properties.showLabel).map((feature) => ({
     type: "Feature",
     id: feature.id,
     properties: {
       codi_barri: feature.id,
-      label: `${feature.properties.nom_barri}\n${feature.properties.vibeTag}`,
-      halo: feature.properties.fillColor,
+      label: feature.properties.nom_barri,
+      sticker: `hl-${toneOf(feature.id)}`,
+      tilt: leanOf(feature.id),
       rank: feature.properties.rank,
     },
     geometry: {
@@ -317,6 +356,8 @@ export default function HoodScreen({
   const hoveredId = useRef(null);
   const ready = useRef(false);
   const lookingName = useRef(winner.name);
+  const settling = useRef(true);
+  const landedZoom = useRef(14.6);
   const ctx = useRef({ ranked, profile, winner });
   ctx.current = { ranked, profile, winner };
 
@@ -326,6 +367,8 @@ export default function HoodScreen({
   const [line, setLine] = useState("");
   const [hover, setHover] = useState(null);
   const [mapError, setMapError] = useState("");
+  const [exploring, setExploring] = useState(false);
+  const [focusId, setFocusId] = useState(winner.id);
   const [layer, setLayer] = useState("match");
   const [maxRent, setMaxRent] = useState(2000);
   const [district, setDistrict] = useState("");
@@ -348,8 +391,11 @@ export default function HoodScreen({
   }, [geojson]);
 
   const painted = useMemo(
-    () => (geojson ? paintNeighborhoods(geojson, ranked, winner.id, layer, maxRent, district) : null),
-    [geojson, ranked, winner.id, layer, maxRent, district]
+    () =>
+      geojson
+        ? paintNeighborhoods(geojson, ranked, focusId, layer, maxRent, district, !exploring)
+        : null,
+    [geojson, ranked, focusId, layer, maxRent, district, exploring]
   );
   const dataRef = useRef(painted);
   dataRef.current = painted;
@@ -357,6 +403,8 @@ export default function HoodScreen({
   useEffect(() => {
     lookingName.current = winner.name;
     setLooking(winner);
+    setFocusId(winner.id);
+    setExploring(false);
     setLine("");
     setHover(null);
     setNear(around(winner.lat, winner.lng, ranked));
@@ -439,6 +487,11 @@ export default function HoodScreen({
         before
       );
     }
+    ensureStickers(map);
+    const names = map.getLayer("barrios-names");
+    const nameFont = names?.layout?.["text-font"];
+    const alreadyLight = Array.isArray(nameFont) && nameFont[0] === "Noto Sans Regular" && names.layout?.["icon-image"];
+    if (names && !alreadyLight) map.removeLayer("barrios-names");
     if (!map.getLayer("barrios-names")) {
       map.addLayer({
         id: "barrios-names",
@@ -446,19 +499,25 @@ export default function HoodScreen({
         source: "barrios-labels",
         layout: {
           "text-field": ["get", "label"],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 11, 10, 13, 12, 15, 13.5],
-          "text-font": ["Noto Sans Bold"],
+          "text-transform": "lowercase",
+          "text-size": ["interpolate", ["linear"], ["zoom"], 11, 12, 14, 15],
+          "text-font": ["Noto Sans Regular"],
           "text-anchor": "center",
           "text-justify": "center",
-          "text-padding": 4,
+          "text-padding": 6,
           "text-allow-overlap": false,
+          "text-rotate": ["get", "tilt"],
+          "text-rotation-alignment": "viewport",
+          "icon-image": ["get", "sticker"],
+          "icon-text-fit": "both",
+          "icon-text-fit-padding": [3, 5, 2, 5],
+          "icon-rotate": ["get", "tilt"],
+          "icon-rotation-alignment": "viewport",
+          "icon-allow-overlap": false,
           "symbol-sort-key": ["get", "rank"],
         },
         paint: {
           "text-color": "#141414",
-          "text-halo-color": ["get", "halo"],
-          "text-halo-width": 5,
-          "text-halo-blur": 0.2,
         },
       });
     }
@@ -471,9 +530,9 @@ export default function HoodScreen({
       map = new maplibregl.Map({
         container: host.current,
         style: MAP_STYLE,
-        center: [2.154, 41.39],
-        zoom: 11.2,
-        minZoom: 10.8,
+        center: [2.17, 41.39],
+        zoom: 9.8,
+        minZoom: 9.4,
         maxZoom: 16.5,
         attributionControl: true,
         canvasContextAttributes: { failIfMajorPerformanceCaveat: false },
@@ -483,6 +542,15 @@ export default function HoodScreen({
       return;
     }
     map.addControl(new maplibregl.NavigationControl(), "bottom-right");
+    map.on("moveend", () => {
+      if (!settling.current || map.getZoom() < 13.8) return;
+      settling.current = false;
+      landedZoom.current = map.getZoom();
+    });
+    map.on("zoomend", () => {
+      if (settling.current) return;
+      if (map.getZoom() < landedZoom.current - 0.45) setExploring(true);
+    });
     map.on("style.load", () => {
       attach(map);
       map.resize();
@@ -504,6 +572,7 @@ export default function HoodScreen({
       setHover({
         x: event.point.x,
         y: event.point.y,
+        id,
         name,
         district: feature.properties.nom_districte,
         tag: barri ? personality(barri).id : "",
@@ -530,6 +599,8 @@ export default function HoodScreen({
       if (!barri) return;
       lookingName.current = barri.name;
       setLooking(barri);
+      setFocusId(barri.id);
+      setExploring(false);
       setNear(around(barri.lat, barri.lng, ctx.current.ranked));
       setLine(pokeLine(barri, ctx.current.profile, ctx.current.winner));
       fly(map, barri);
@@ -557,11 +628,15 @@ export default function HoodScreen({
   function fly(map, barri, jump) {
     if (!Number.isFinite(barri.lng) || !Number.isFinite(barri.lat)) return;
     map.resize();
+    if (jump) {
+      settling.current = true;
+      map.jumpTo({ center: [2.17, 41.39], zoom: 9.8 });
+    }
     map.flyTo({
       center: [barri.lng, barri.lat],
-      zoom: jump ? 13.7 : Math.max(map.getZoom(), 13.2),
-      duration: jump ? 1200 : 650,
-      curve: 1.45,
+      zoom: jump ? 14.6 : 14.3,
+      duration: jump ? 2200 : 700,
+      curve: jump ? 1.95 : 1.35,
       essential: true,
     });
   }
@@ -571,6 +646,8 @@ export default function HoodScreen({
     if (!map) return;
     lookingName.current = barri.name;
     setLooking(barri);
+    setFocusId(barri.id);
+    setExploring(false);
     setLine(pokeLine(barri, profile, winner));
     fly(map, barri);
   }
@@ -600,7 +677,7 @@ export default function HoodScreen({
 
   return (
     <section className="hood">
-      <header className="hood-topbar">
+      <header className={`hood-topbar${exploring ? " is-on" : ""}`}>
         <div className="hood-brand">
           <img src="/logo-idealisto.svg" alt="OnViuries" className="hood-logo" />
           <div>
@@ -655,7 +732,7 @@ export default function HoodScreen({
 
       <div className="hood-map">
         <div ref={host} className="hood-canvas" />
-        {painted && (
+        {exploring && painted && (
           <div className="hood-legend">
             <div className="hood-legend-title">
               <span>{activeFilter.icon}</span>
@@ -688,7 +765,7 @@ export default function HoodScreen({
         {mapError && <p className="hood-map-error">{mapError}</p>}
         {hover && (
           <div className="hood-hover-card" style={{ left: hover.x + 14, top: Math.max(12, hover.y - 12) }}>
-            <strong>{hover.name}</strong>
+            <strong className={`hood-tag ${toneOf(hover.id || 0)}`}>{hover.name}</strong>
             {hover.tag && <span className={`hood-tag ${hover.tag}`}>{hover.tag}</span>}
             <em>{hover.district}</em>
             {(() => {
@@ -708,13 +785,22 @@ export default function HoodScreen({
       </div>
       <aside className="hood-side">
         <header className="hood-detail-head">
-          {Number.isFinite(Number(detail?.score)) && (
-            <p className="hood-kicker">
-              #{detail.rank} · {figure(detail.score, 1)}/100
-            </p>
-          )}
-          <h1>{shown.name}</h1>
-          <p className="hood-real">{shown.district}</p>
+          <h1>
+            <span
+              className={`hood-tag big ${toneOf(shown.id)}`}
+              style={{ "--tilt": `${leanOf(shown.id)}deg` }}
+            >
+              {shown.name}
+            </span>
+          </h1>
+          <p className="hood-real">
+            {shown.district}
+            {Number.isFinite(Number(detail?.score)) && (
+              <span>
+                #{detail.rank} · {figure(detail.score, 1)}
+              </span>
+            )}
+          </p>
         </header>
         {detail && (
           <>
