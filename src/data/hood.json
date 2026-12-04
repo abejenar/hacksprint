@@ -1,0 +1,219 @@
+{
+  "source": "https://hoodmaps.com/barcelona-neighborhood-map",
+  "attribution": "Crowdsourced neighborhood sentiment from Hoodmaps. Subjective local opinion, often blunt or humorous - not verified fact. Please link back to https://hoodmaps.com/barcelona-neighborhood-map.",
+  "updated": "2026-12-04T03:30:01+00:00",
+  "dominant": [
+    "tourists",
+    "hipsters",
+    "rich"
+  ],
+  "recommended": {
+    "name": "Poblenou",
+    "at": [
+      41.3995,
+      2.2025
+    ]
+  },
+  "areas": [
+    {
+      "name": "Barri Gòtic",
+      "category": "tourists",
+      "at": [
+        41.38145,
+        2.17745
+      ],
+      "tag": "No locals, just tourists and pickpockets",
+      "income": 18000
+    },
+    {
+      "name": "Dreta de l'Eixample",
+      "category": "tourists",
+      "at": [
+        41.3945,
+        2.1675
+      ],
+      "tag": "Too many fearless pigeons",
+      "income": 31000
+    },
+    {
+      "name": "Sant Antoni",
+      "category": "hipsters",
+      "at": [
+        41.3806,
+        2.15875
+      ],
+      "tag": "Machete fights",
+      "income": 24000
+    },
+    {
+      "name": "El Fort Pienc",
+      "category": "tourists",
+      "at": [
+        41.39715,
+        2.18005
+      ],
+      "tag": "Emos y otakus",
+      "income": 25000
+    },
+    {
+      "name": "El Poble Sec",
+      "category": "tourists",
+      "at": [
+        41.37185,
+        2.16505
+      ],
+      "tag": "Don't disturbe local people",
+      "income": 20000
+    },
+    {
+      "name": "Antiga Esquerra de l'Eixample",
+      "category": "suits",
+      "at": [
+        41.3887,
+        2.15445
+      ],
+      "tag": "Expensive shops",
+      "income": 29000
+    },
+    {
+      "name": "La Barceloneta",
+      "category": "tourists",
+      "at": [
+        41.375,
+        2.1915
+      ],
+      "tag": "cerveza beer water agua",
+      "income": 19000
+    },
+    {
+      "name": "Nova Esquerra de l'Eixample",
+      "category": "rich",
+      "at": [
+        41.383,
+        2.15
+      ],
+      "tag": "Gayxample",
+      "income": 28000
+    },
+    {
+      "name": "La Vila Olímpica del Poblenou",
+      "category": "hipsters",
+      "at": [
+        41.3899,
+        2.19635
+      ],
+      "tag": "may i steal your bicycle please",
+      "income": 37000
+    },
+    {
+      "name": "Sagrada Família",
+      "category": "tourists",
+      "at": [
+        41.406,
+        2.1773
+      ],
+      "tag": "Asian people taking photos",
+      "income": 25000
+    },
+    {
+      "name": "Vila de Gràcia",
+      "category": "hipsters",
+      "at": [
+        41.4035,
+        2.157
+      ],
+      "tag": "GentrificationHood",
+      "income": 26000
+    },
+    {
+      "name": "El Camp d'en Grassot i Gràcia Nova",
+      "category": "hipsters",
+      "at": [
+        41.40675,
+        2.1651
+      ],
+      "tag": "Churros",
+      "income": 28000
+    },
+    {
+      "name": "Hostafrancs",
+      "category": "suits",
+      "at": [
+        41.37505,
+        2.145
+      ],
+      "tag": "too many cars",
+      "income": 22000
+    },
+    {
+      "name": "Parc de Monjuïc",
+      "category": "tourists",
+      "at": [
+        41.3635,
+        2.158
+      ],
+      "tag": "how do I get down again",
+      "income": 19000
+    },
+    {
+      "name": "Sant Gervasi - Galvany",
+      "category": "rich",
+      "at": [
+        41.3978,
+        2.14425
+      ],
+      "tag": "Pijos",
+      "income": 38000
+    },
+    {
+      "name": "Poblenou",
+      "category": "hipsters",
+      "at": [
+        41.3995,
+        2.2025
+      ],
+      "tag": "Tech companies",
+      "income": 26000
+    },
+    {
+      "name": "La Font de la Guatlla",
+      "category": "normies",
+      "at": [
+        41.36965,
+        2.1449
+      ],
+      "tag": "Gay cruising",
+      "income": 24000
+    },
+    {
+      "name": "Baix Guinardó",
+      "category": "tourists",
+      "at": [
+        41.4113,
+        2.16785
+      ],
+      "tag": "Gentrification warzone",
+      "income": 25000
+    },
+    {
+      "name": "El Camp de l'Arpa del Clot",
+      "category": "normies",
+      "at": [
+        41.412,
+        2.18115
+      ],
+      "tag": "m'agrada molt",
+      "income": 24000
+    },
+    {
+      "name": "El Clot",
+      "category": "hipsters",
+      "at": [
+        41.4098,
+        2.19025
+      ],
+      "tag": "Cool basketball courts",
+      "income": 25000
+    }
+  ]
+}
