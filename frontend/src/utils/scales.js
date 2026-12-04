@@ -93,6 +93,16 @@ export const LAYERS = {
     stops: ['#1e293b', '#b45309', '#d97706', '#f59e0b', '#fde047'],
     format: (v) => (v != null ? `${Math.round(v).toLocaleString('es-ES')} loc.` : '—'),
   },
+  avg_age: {
+    id: 'avg_age',
+    label: 'Edad Media',
+    unit: 'años',
+    description: 'Edad media de los residentes (Padró Municipal 2026)',
+    higherIsBetter: false,
+    gradient: 'linear-gradient(90deg, #06b6d4, #22c55e, #eab308, #f97316, #a855f7)',
+    stops: ['#06b6d4', '#22c55e', '#eab308', '#f97316', '#a855f7'],
+    format: (v) => (v != null ? `${v.toFixed(1)} años` : '—'),
+  },
   huts_count: {
     id: 'huts_count',
     label: 'Pisos Turísticos',
@@ -168,6 +178,8 @@ export function getLayerBounds(layerId, bounds) {
       return [0, Math.min(bounds.cultural_max || 500, 450)]
     case 'venues_active':
       return [0, Math.min(bounds.venues_max || 2500, 2200)]
+    case 'avg_age':
+      return [bounds.age_min || 36, bounds.age_max || 50]
     case 'huts_count':
       return [0, Math.min(bounds.huts_max || 1000, 1200)]
     default:

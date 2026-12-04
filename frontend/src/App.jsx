@@ -10,6 +10,7 @@ import {
   Trees,
   Sparkles,
   Store,
+  Users,
   Play,
   Pause,
   Database,
@@ -35,6 +36,7 @@ const LAYER_ICONS = {
   park_trees_count: Trees,
   cultural_events: Sparkles,
   venues_active: Store,
+  avg_age: Users,
   huts_count: Building2,
 }
 

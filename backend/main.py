@@ -93,9 +93,18 @@ def _enrich_row(row_dict: dict) -> dict:
         "venues_active",
         "venues_food_drink",
         "venues_nightlife",
+        "population",
     ):
         if row_dict.get(col) is None:
             row_dict[col] = 0
+    for col, default_v in (
+        ("avg_age", 44.0),
+        ("pct_under_15", 0.0),
+        ("pct_young_20_34", 0.0),
+        ("pct_senior_65_plus", 0.0),
+    ):
+        if row_dict.get(col) is None:
+            row_dict[col] = default_v
     return row_dict
 
 
@@ -138,7 +147,9 @@ def get_meta():
                         MIN(parks_count) AS parks_min, MAX(parks_count) AS parks_max,
                         MIN(park_trees_count) AS trees_min, MAX(park_trees_count) AS trees_max,
                         MIN(venues_active) AS venues_min, MAX(venues_active) AS venues_max,
-                        MIN(venues_food_drink) AS food_min, MAX(venues_food_drink) AS food_max
+                        MIN(venues_food_drink) AS food_min, MAX(venues_food_drink) AS food_max,
+                        MIN(avg_age) AS age_min, MAX(avg_age) AS age_max,
+                        MIN(population) AS pop_min, MAX(population) AS pop_max
                     FROM barrio_extras_current
                     """
                 ).fetchone()
@@ -219,7 +230,8 @@ def get_all_metrics():
                 SELECT m.*, b.nom_barri, b.nom_districte, b.codi_districte,
                        e.cultural_events, e.top_event_types, e.transit_stations,
                        e.parks_count, e.park_trees_count,
-                       e.venues_total, e.venues_active, e.venues_food_drink, e.venues_nightlife
+                       e.venues_total, e.venues_active, e.venues_food_drink, e.venues_nightlife,
+                       e.population, e.avg_age, e.pct_under_15, e.pct_young_20_34, e.pct_senior_65_plus
                 FROM barrio_metrics_yearly m
                 JOIN barrios b ON b.codi_barri = m.codi_barri
                 LEFT JOIN barrio_extras_current e ON e.codi_barri = m.codi_barri
@@ -272,7 +284,8 @@ def recommend(
                        b.centroid_lat, b.centroid_lng,
                        e.cultural_events, e.top_event_types, e.transit_stations,
                        e.parks_count, e.park_trees_count,
-                       e.venues_total, e.venues_active, e.venues_food_drink, e.venues_nightlife
+                       e.venues_total, e.venues_active, e.venues_food_drink, e.venues_nightlife,
+                       e.population, e.avg_age, e.pct_under_15, e.pct_young_20_34, e.pct_senior_65_plus
                 FROM barrio_metrics_yearly m
                 JOIN barrios b ON b.codi_barri = m.codi_barri
                 LEFT JOIN barrio_extras_current e ON e.codi_barri = m.codi_barri

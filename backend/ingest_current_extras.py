@@ -403,12 +403,108 @@ def save_barrio_events(conn: sqlite3.Connection, events_by_barri: dict):
     print(f"      Saved {len(to_insert)} curated upcoming/recent events in barrio_events table.")
 
 
+# ---------------------------------------------------------------------------
+# 5. Perfil demográfico (Padró Municipal 2026 — edad año a año)
+# ---------------------------------------------------------------------------
+
+def load_demographics():
+    print("[5/5] Downloading 2026 Padró Municipal demographics (pad_mdbas_edat-1)...")
+    pkg = fetch_json(
+        "https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=pad_mdbas_edat-1"
+    )
+    csv_res = [r for r in pkg["result"]["resources"] if r.get("format", "").upper() == "CSV"][0]
+    print(f"      Using resource: {csv_res.get('name')}")
+    rows = fetch_csv_rows(csv_res["url"], timeout=90)
+    stats = defaultdict(lambda: {"pop": 0, "age_sum": 0.0, "u15": 0, "y20_34": 0, "s65": 0})
+    for row in rows:
+        cb = safe_int(row.get("Codi_Barri") or row.get("codi_barri"))
+        val = safe_int(row.get("Valor"))
+        age = safe_int(row.get("EDAT_1"))
+        if not cb or cb < 1 or cb > 73 or not val or val <= 0 or age is None:
+            continue
+        e = stats[cb]
+        e["pop"] += val
+        e["age_sum"] += val * age
+        if age < 15:
+            e["u15"] += val
+        elif 20 <= age <= 34:
+            e["y20_34"] += val
+        elif age >= 65:
+            e["s65"] += val
+
+    out = {}
+    for cb, e in stats.items():
+        pop = e["pop"]
+        if pop <= 0:
+            continue
+        out[cb] = {
+            "population": pop,
+            "avg_age": round(e["age_sum"] / pop, 1),
+            "pct_under_15": round(100.0 * e["u15"] / pop, 1),
+            "pct_young_20_34": round(100.0 * e["y20_34"] / pop, 1),
+            "pct_senior_65_plus": round(100.0 * e["s65"] / pop, 1),
+        }
+    print(f"      Computed exact 2026 demographics for {len(out)} barrios (total pop: {sum(x['population'] for x in out.values()):,}).")
+    return out
+
+
+def ensure_demographic_columns(conn: sqlite3.Connection):
+    existing = {r[1] for r in conn.execute("PRAGMA table_info(barrio_extras_current)").fetchall()}
+    cols = [
+        ("population", "INTEGER NOT NULL DEFAULT 0"),
+        ("avg_age", "REAL NOT NULL DEFAULT 44.0"),
+        ("pct_under_15", "REAL NOT NULL DEFAULT 0.0"),
+        ("pct_young_20_34", "REAL NOT NULL DEFAULT 0.0"),
+        ("pct_senior_65_plus", "REAL NOT NULL DEFAULT 0.0"),
+    ]
+    for col, col_def in cols:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE barrio_extras_current ADD COLUMN {col} {col_def}")
+
+
+def save_demographics(conn: sqlite3.Connection, demo: dict):
+    ensure_demographic_columns(conn)
+    for cb, d in demo.items():
+        conn.execute(
+            """
+            UPDATE barrio_extras_current
+            SET population = ?, avg_age = ?, pct_under_15 = ?, pct_young_20_34 = ?, pct_senior_65_plus = ?
+            WHERE codi_barri = ?
+            """,
+            (
+                d["population"],
+                d["avg_age"],
+                d["pct_under_15"],
+                d["pct_young_20_34"],
+                d["pct_senior_65_plus"],
+                cb,
+            ),
+        )
+    # Add source to metadata if not present
+    row = conn.execute("SELECT value FROM metadata WHERE key = 'sources'").fetchone()
+    sources = json.loads(row[0]) if row else []
+    src = "Open Data BCN — Padró Municipal d'Habitants per edat (2026)"
+    if src not in sources:
+        sources.append(src)
+        conn.execute("INSERT OR REPLACE INTO metadata (key, value) VALUES ('sources', ?)", (json.dumps(sources),))
+
+
 def main():
     if not DB_PATH.exists():
         raise SystemExit(f"Database not found at {DB_PATH}. Run backend/ingest.py first.")
 
     events_only = "--events-only" in sys.argv
+    demo_only = "--demographics-only" in sys.argv
     conn = sqlite3.connect(DB_PATH)
+
+    if demo_only:
+        demo = load_demographics()
+        save_demographics(conn, demo)
+        conn.commit()
+        conn.close()
+        print(f"\nDONE! Updated 2026 demographics in {DB_PATH}.")
+        return
+
     polys = load_barrio_polygons_wgs84(conn)
 
     cultural_counts, top_event_types, events_by_barri = load_agenda_cultural(polys)
@@ -471,6 +567,9 @@ def main():
         """,
         rows,
     )
+
+    demo = load_demographics()
+    save_demographics(conn, demo)
 
     # Update sources list in metadata without removing existing ones
     existing_sources_row = conn.execute("SELECT value FROM metadata WHERE key = 'sources'").fetchone()

@@ -13,6 +13,7 @@ import {
   MapPin,
   Ticket,
   ExternalLink,
+  Users,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -228,6 +229,45 @@ export default function BarrioDrawer({ barrioRec, year, onClose }) {
             </div>
             <div className="kpi-delta" style={{ color: '#94a3b8' }}>
               {barrioRec.huts_count.toLocaleString('es-ES')} pisos turísticos
+            </div>
+          </div>
+        </div>
+
+        {/* Demographic Profile Card (Padró 2026) */}
+        <div className="kpi-card" style={{ padding: '12px 14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Users size={14} color="#38bdf8" />
+              Perfil demográfico (Padró 2026)
+            </span>
+            <strong style={{ color: '#38bdf8', fontSize: 13 }}>
+              {(barrioRec.avg_age || 0).toFixed(1)} años
+            </strong>
+          </div>
+          <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 8 }}>
+            Población total:{' '}
+            <strong style={{ color: '#f1f5f9' }}>
+              {(barrioRec.population || 0).toLocaleString('es-ES')} hab.
+            </strong>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+            <div style={{ background: 'rgba(15,23,42,0.65)', padding: '6px 8px', borderRadius: 8, textAlign: 'center' }}>
+              <div style={{ fontSize: 10, color: '#94a3b8' }}>&lt; 15 años</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#4ade80' }}>
+                {(barrioRec.pct_under_15 || 0).toFixed(1)}%
+              </div>
+            </div>
+            <div style={{ background: 'rgba(15,23,42,0.65)', padding: '6px 8px', borderRadius: 8, textAlign: 'center' }}>
+              <div style={{ fontSize: 10, color: '#94a3b8' }}>20–34 años</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#38bdf8' }}>
+                {(barrioRec.pct_young_20_34 || 0).toFixed(1)}%
+              </div>
+            </div>
+            <div style={{ background: 'rgba(15,23,42,0.65)', padding: '6px 8px', borderRadius: 8, textAlign: 'center' }}>
+              <div style={{ fontSize: 10, color: '#94a3b8' }}>≥ 65 años</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#c084fc' }}>
+                {(barrioRec.pct_senior_65_plus || 0).toFixed(1)}%
+              </div>
             </div>
           </div>
         </div>
